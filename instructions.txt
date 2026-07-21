@@ -1,0 +1,9 @@
+How to use GitHub:
+
+Pull Request (in terminal):
+    git pull
+
+Push:
+    git add .
+    git commit -m"custom message"
+    git push 
