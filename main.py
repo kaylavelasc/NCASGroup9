@@ -1,24 +1,59 @@
+Heres my current idea for the line follow code:
+
+#Two sensor Line Follow
+#follows a line created with blue tape
 import motor
-import time
-import force_sensor
-from hub import light_matrix
+import runloop
 from hub import port
 
-def display_greeting():
-    number = 1
-    while number < 4:
-        light_matrix.write(str(number))
-        time.sleep_ms(1000)
-        number = number + 1
+import color_sensor
+import color
 
-def display_local_time(execute):
-    light_matrix.write(str(time.localtime))
+async def main():
+    #Port C: Right wheel
+    #Port D: Left wheel
+    #Port B: Right Color Sensor
+    #Port F: Left Color Sensor
 
-def motor_velocity():
-    return force_sensor.force(port.F) * 5
+    speed = 200
 
-while(True):
-    display_greeting()
-    print(motor_velocity())
+    currentAction = 1
+    #1- go straight
+    #2- turn right in place
+    #3- turn left in place
 
-    motor.run(port.A, motor_velocity())
+    while color_sensor.color(port.B) is not color.GREEN and color_sensor.color(port.F) is not color.GREEN:
+
+        if color_sensor.color(port.B) is not color.BLUE and color_sensor.color(port.F) is not color.BLUE:
+            #Go straight
+            motor.run(port.D,speed)
+            motor.run(port.C,-speed)
+            currentAction = 1;
+        elif color_sensor.color(port.B) is color.BLUE and color_sensor.color(port.F) is not color.BLUE:
+            #Turn right in place
+            motor.run(port.D,speed)
+            motor.run(port.C,speed)
+            currentAction = 2;
+        elif color_sensor.color(port.B) is not color.BLUE and color_sensor.color(port.F) is color.BLUE:
+            #Turn left in place
+            motor.run(port.D,-speed)
+            motor.run(port.C,-speed)
+            currentAction = 3;
+        elif color_sensor.color(port.B) is color.BLUE and color_sensor.color(port.F) is color.BLUE:
+            #Keep doing what you were just doing until something changes
+            #note: this definitely won't work at a T-shaped intersection. Idk what else to do there
+            if currentAction == 1:
+                motor.run(port.D,speed)
+                motor.run(port.C,-speed)
+            elif currentAction == 2:
+                motor.run(port.D,speed)
+                motor.run(port.C,speed)
+            elif currentAction == 3:
+                motor.run(port.D,-speed)
+                motor.run(port.C,-speed)
+
+
+    motor.stop(port.C)
+    motor.stop(port.D)
+
+runloop.run(main())
